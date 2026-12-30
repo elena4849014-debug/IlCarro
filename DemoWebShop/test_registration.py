@@ -19,7 +19,7 @@ def test_registration(driver_browser):
         "female",
         "Elena",
         "Test",
-        "elena_test_2228@example.com",
+        "elena_test_2288@example.com",
         "Test12345"
     )
     assert registration_page.is_registration_completed()

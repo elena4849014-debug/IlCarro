@@ -1,0 +1,60 @@
+import logging
+import pytest
+from selenium import webdriver
+from utils.logger_config import configure_logger
+from selenium.webdriver.support.event_firing_webdriver import EventFiringWebDriver
+from utils.selenium_listener import SeleniumEventListener
+from datetime import datetime
+import re
+from pathlib import Path
+
+
+configure_logger()
+logger = logging.getLogger(__name__)
+SCREENSHOTS_DIR = Path(__file__).parent / "screenshots"
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+    setattr(item, "rep_" + report.when, report)
+
+@pytest.fixture(autouse=True)
+def save_screenshot_on_failure(request, driver):
+    yield
+
+    setup_report = getattr(request.node, "rep_setup", None)
+    call_report = getattr(request.node, "rep_call", None)
+
+    failed = (setup_report and setup_report.failed) or (call_report and call_report.failed)
+
+    if not failed:
+        return
+
+    SCREENSHOTS_DIR.mkdir(exist_ok=True)
+
+    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    safe_test_name = re.sub(r'[<>:"/\\|?*]', '_', request.node.name)
+
+    filename = f"{safe_test_name}_{timestamp}.png"
+    screenshot_path = SCREENSHOTS_DIR / filename
+
+    logger.error("Test failed: %s", request.node.nodeid)
+
+    if driver.save_screenshot(str(screenshot_path)):
+        logger.info("Screenshot saved: %s", screenshot_path)
+
+
+
+@pytest.fixture(scope="function")
+def driver():
+    logger.info("Start driver")
+
+    browser = webdriver.Chrome()
+    browser.implicitly_wait(10)
+    browser.maximize_window()
+
+    yield EventFiringWebDriver(browser, SeleniumEventListener())
+
+    logger.info("End driver")
+    browser.quit()

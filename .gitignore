@@ -3,3 +3,6 @@ venv/
 .idea/
 __pycache__/
 *.pyc
+# DemoWebShop generated files
+DemoWebShop/logs/
+DemoWebShop/screenshots/
